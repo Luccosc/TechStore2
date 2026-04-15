@@ -42,7 +42,7 @@ fun RegistroScreen() {
     var telefono by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var nacionalidad by remember { mutableStateOf("") }
-    var direccion by remember { mutableStateOf("") } // <--- Nuevo campo
+    var direccion by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text("Registro de Usuario y Cliente") }) }
@@ -59,7 +59,6 @@ fun RegistroScreen() {
             OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = nacionalidad, onValueChange = { nacionalidad = it }, label = { Text("Nacionalidad") }, modifier = Modifier.fillMaxWidth())
 
-            // CAMBIO: Campo obligatorio para ser "Cliente" y poder comprar
             OutlinedTextField(value = direccion, onValueChange = { direccion = it }, label = { Text("Dirección de Envío") }, modifier = Modifier.fillMaxWidth())
 
             Button(
@@ -67,7 +66,6 @@ fun RegistroScreen() {
                     val e = edad.toIntOrNull() ?: 0
                     if (dni.isNotEmpty() && direccion.isNotEmpty()) {
                         scope.launch {
-                            // Ahora pasamos también la dirección
                             if (repo.registrarUsuario(dni, nombre, password, e, telefono, email, nacionalidad, direccion)) {
                                 Toast.makeText(context, "Registro exitoso", Toast.LENGTH_SHORT).show()
                                 (context as RegistroActivity).finish()

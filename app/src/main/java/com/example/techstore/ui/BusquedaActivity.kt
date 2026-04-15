@@ -36,7 +36,6 @@ fun BusquedaScreen() {
     val scope = rememberCoroutineScope()
     val repo = ProductoRepository()
 
-    // Función para repetir la búsqueda y refrescar los resultados
     fun refrescarBusqueda() {
         if (textoBusqueda.isNotEmpty()) {
             scope.launch {
@@ -53,7 +52,6 @@ fun BusquedaScreen() {
                 value = textoBusqueda,
                 onValueChange = {
                     textoBusqueda = it
-                    // Buscamos automáticamente mientras el usuario escribe
                     scope.launch {
                         resultados = repo.buscarProductos(it)
                     }
