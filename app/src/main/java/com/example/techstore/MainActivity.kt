@@ -17,12 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.techstore.data.CarritoManager
 import com.example.techstore.data.UserSession
 import com.example.techstore.ui.theme.TechStoreTheme
+import com.example.techstore.R
 
 val TechDeepBlue = Color(0xFF0D1B2A)
 val TechCyan = Color(0xFF00B4D8)
@@ -183,27 +185,45 @@ fun ProfileScreenContent() {
     val context = LocalContext.current
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp)
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Surface(
-            modifier = Modifier.size(100.dp),
+            modifier = Modifier.size(120.dp),
             shape = CircleShape,
-            color = TechDeepBlue.copy(alpha = 0.1f)
+            color = Color.White,
+            shadowElevation = 8.dp
         ) {
-            Icon(Icons.Default.Person, null, modifier = Modifier.padding(20.dp), tint = TechDeepBlue)
+            Image(
+                painter = painterResource(id = R.drawable.logo_tienda),
+                contentDescription = "Logo de TechStore",
+                modifier = Modifier.padding(15.dp)
+            )
         }
 
         Spacer(Modifier.height(16.dp))
-        Text(text = "DNI de Usuario (${UserSession.rol})", color = Color.Gray, fontSize = 14.sp)
-        Text(text = UserSession.dni ?: "No identificado", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+
+        Text(
+            text = "Usuario: ${UserSession.rol}",
+            color = Color.Gray,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            text = UserSession.dni ?: "No identificado",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = TechDeepBlue
+        )
 
         Spacer(Modifier.height(32.dp))
 
         ProfileMenuItem("Mis Pedidos", Icons.Default.List) {
             context.startActivity(Intent(context, ListadoPedidosActivity::class.java))
         }
-
         ProfileMenuItem("Notificaciones", Icons.Default.Notifications) {
             context.startActivity(Intent(context, NotificacionesActivity::class.java))
         }
@@ -224,6 +244,8 @@ fun ProfileScreenContent() {
             modifier = Modifier.fillMaxWidth().height(55.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
+            Icon(Icons.Default.ExitToApp, contentDescription = null, tint = Color.White)
+            Spacer(Modifier.width(8.dp))
             Text("CERRAR SESIÓN", fontWeight = FontWeight.Bold, color = Color.White)
         }
     }
