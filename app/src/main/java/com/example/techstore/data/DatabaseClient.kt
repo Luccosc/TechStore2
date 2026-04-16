@@ -6,9 +6,10 @@ import java.sql.Connection
 import java.sql.DriverManager
 
 object DBConfig {
-    const val URL = "jdbc:mysql://bhy0aidunya8ewajaufp-mysql.services.clever-cloud.com:3306/bhy0aidunya8ewajaufp"
-    const val USER = "urmk81m3pcqlbm66"
-    const val PASS = "rMU5iOygBBC8TSMvbuya"
+    const val URL = "jdbc:mysql://bzjstwk4qxlgur1umna6-mysql.services.clever-cloud.com:3306/bzjstwk4qxlgur1umna6"
+
+    const val USER = "udzwxv7i84kpxlym"
+    const val PASS = "D2TTymVvv9eexWkG4H4l"
 }
 
 object DatabaseClient {

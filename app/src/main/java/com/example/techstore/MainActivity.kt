@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.techstore.data.CarritoManager
 import com.example.techstore.data.UserSession
 import com.example.techstore.ui.theme.TechStoreTheme
 
@@ -46,56 +47,36 @@ fun MainScreen() {
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = {
-                    Text("TECHSTORE", fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-                },
+                title = { Text("TECHSTORE", fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp) },
                 actions = {
+                    BadgedBox(
+                        modifier = Modifier.padding(end = 16.dp).clickable {
+                            context.startActivity(Intent(context, CarritoActivity::class.java))
+                        },
+                        badge = {
+                            if (CarritoManager.productosSeleccionados.isNotEmpty()) {
+                                Badge(containerColor = Color.Red, contentColor = Color.White) {
+                                    Text(CarritoManager.productosSeleccionados.size.toString())
+                                }
+                            }
+                        }
+                    ) {
+                        Icon(Icons.Default.ShoppingCart, contentDescription = "Carrito", tint = Color.White)
+                    }
+
                     IconButton(onClick = { context.startActivity(Intent(context, BusquedaActivity::class.java)) }) {
-                        Icon(Icons.Default.Search, contentDescription = null)
+                        Icon(Icons.Default.Search, contentDescription = null, tint = Color.White)
                     }
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = TechDeepBlue,
-                    titleContentColor = Color.White,
-                    actionIconContentColor = Color.White
-                )
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = TechDeepBlue, titleContentColor = Color.White)
             )
         },
         bottomBar = {
             NavigationBar(containerColor = TechDeepBlue) {
-                NavigationBarItem(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    label = { Text("Inicio") },
-                    icon = { Icon(Icons.Default.Home, null) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = TechCyan,
-                        unselectedIconColor = Color.Gray,
-                        indicatorColor = TechCyan.copy(alpha = 0.2f)
-                    )
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = {
-                        context.startActivity(Intent(context, ListadoProductosActivity::class.java))
-                    },
-                    label = { Text("Tienda") },
-                    icon = { Icon(Icons.Default.ShoppingCart, null) }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = {
-                        context.startActivity(Intent(context, ListadoReparacionesActivity::class.java))
-                    },
-                    label = { Text("Taller") },
-                    icon = { Icon(Icons.Default.Build, null) }
-                )
-                NavigationBarItem(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
-                    label = { Text("Perfil") },
-                    icon = { Icon(Icons.Default.Person, null) }
-                )
+                NavigationBarItem(selected = selectedTab == 0, onClick = { selectedTab = 0 }, label = { Text("Inicio") }, icon = { Icon(Icons.Default.Home, null) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = TechCyan, unselectedIconColor = Color.Gray, indicatorColor = TechCyan.copy(alpha = 0.2f)))
+                NavigationBarItem(selected = selectedTab == 1, onClick = { context.startActivity(Intent(context, ListadoProductosActivity::class.java)) }, label = { Text("Tienda") }, icon = { Icon(Icons.Default.ShoppingCart, null) })
+                NavigationBarItem(selected = selectedTab == 2, onClick = { context.startActivity(Intent(context, ListadoReparacionesActivity::class.java)) }, label = { Text("Taller") }, icon = { Icon(Icons.Default.Build, null) })
+                NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 }, label = { Text("Perfil") }, icon = { Icon(Icons.Default.Person, null) })
             }
         }
     ) { padding ->

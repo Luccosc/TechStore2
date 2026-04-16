@@ -86,5 +86,11 @@
             android:name=".ui.AjusteActivity"
             android:exported="false" />
 
+        <!--CARRITO-->
+        <activity
+            android:name="com.example.techstore.ui.CarritoActivity"
+            android:exported="false"
+            android:label="Mi Carrito" />
+
     </application>
 </manifest>
