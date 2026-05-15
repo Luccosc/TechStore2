@@ -35,47 +35,46 @@ class PedidoRepository {
         lista
     }
 
-    suspend fun realizarCompraRapida(dni: String, idProd: Int, precio: Double): String =
-        withContext(Dispatchers.IO) {
-            val db = DatabaseClient.getConnection()
-            if (db == null) return@withContext "Error de conexión"
+    suspend fun realizarCompraRapida(dni: String, idProd: Int, precio: Double): String = withContext(Dispatchers.IO) {
+        val db = DatabaseClient.getConnection()
+        if (db == null) return@withContext "Error de conexión"
 
-            try {
-                db.autoCommit = false
+        try {
+            val cs = db.prepareCall("{ CALL sp_crear_pedido(?, ?, ?) }")
+            cs.setString(1, dni)
+            cs.registerOutParameter(2, java.sql.Types.INTEGER)
+            cs.registerOutParameter(3, java.sql.Types.VARCHAR)
+            cs.execute()
 
-                val cs = db.prepareCall("{ CALL sp_crear_pedido(?, ?, ?) }")
-                cs.setString(1, dni)
-                cs.registerOutParameter(2, java.sql.Types.INTEGER)
-                cs.registerOutParameter(3, java.sql.Types.VARCHAR)
-                cs.execute()
+            val idPedido = cs.getInt(2)
+            if (idPedido == -1) return@withContext cs.getString(3)
 
-                val idPedido = cs.getInt(2)
-                if (idPedido == -1) {
-                    db.rollback()
-                    return@withContext cs.getString(3)
-                }
+            val psDetalle = db.prepareStatement(
+                "INSERT INTO detalle_pedido (id_pedido, id_producto, cantidad, precio_unitario) VALUES (?, ?, 1, ?)"
+            )
+            psDetalle.setInt(1, idPedido)
+            psDetalle.setInt(2, idProd)
+            psDetalle.setDouble(3, precio)
+            psDetalle.executeUpdate()
 
-                val psDetalle = db.prepareStatement(
-                    "INSERT INTO detalle_pedido (id_pedido, id_producto, cantidad, precio_unitario) VALUES (?, ?, 1, ?)"
-                )
-                psDetalle.setInt(1, idPedido)
-                psDetalle.setInt(2, idProd)
-                psDetalle.setDouble(3, precio)
-                psDetalle.executeUpdate()
+            val psStock = db.prepareStatement(
+                "UPDATE producto SET stock = stock - 1 WHERE id_producto = ?"
+            )
+            psStock.setInt(1, idProd)
+            psStock.executeUpdate()
 
-                val psTotal = db.prepareStatement(
-                    "UPDATE pedido SET total = total + ?, estado = 'CONFIRMADO' WHERE id_pedido = ?"
-                )
-                psTotal.setDouble(1, precio)
-                psTotal.setInt(2, idPedido)
-                psTotal.executeUpdate()
+            val psTotal = db.prepareStatement(
+                "UPDATE pedido SET total = total + ?, estado = 'CONFIRMADO' WHERE id_pedido = ?"
+            )
+            psTotal.setDouble(1, precio)
+            psTotal.setInt(2, idPedido)
+            psTotal.executeUpdate()
 
-                db.commit()
-                db.autoCommit = true
-                "¡Compra confirmada!"
-            } catch (e: Exception) {
-                db.rollback()
-                "Error: ${e.message}"
-            }
+            "¡Compra confirmada!"
+
+        } catch (e: Exception) {
+            android.util.Log.e("DB_ERROR", "Fallo en compra: ${e.message}")
+            "Error: ${e.message}"
         }
+    }
 }

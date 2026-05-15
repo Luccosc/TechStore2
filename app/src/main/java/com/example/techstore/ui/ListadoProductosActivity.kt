@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -22,10 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.techstore.R
 import com.example.techstore.data.CarritoManager
 import com.example.techstore.data.PedidoRepository
 import com.example.techstore.data.ProductoRepository
@@ -107,27 +110,89 @@ fun ItemProducto(producto: ProductoModel, onCompraExito: () -> Unit) {
     val productoRepo = com.example.techstore.data.ProductoRepository()
     val esAdmin = com.example.techstore.data.UserSession.rol == "ADMIN"
 
-    val imageUrl = when {
-        producto.nombre.contains("Laptop") -> "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?q=80&w=500"
-        producto.nombre.contains("Smartphone") -> "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?q=80&w=500"
-        else -> "https://images.unsplash.com/photo-1519389950473-47ba0277781c?q=80&w=500"
+    val esStockBajo = producto.stock <= producto.stock_minimo && producto.stock > 0
+    val esAgotado = producto.stock <= 0
+
+    val colorAlerta = when {
+        esAgotado -> Color.Red
+        esStockBajo -> Color(0xFFFF9800)
+        else -> Color(0xFF4CAF50)
     }
 
-    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(2.dp)) {
+    val imagenRes = when {
+        producto.nombre.contains("Laptop Gaming", ignoreCase = true) -> R.drawable.portatil_gaming
+        producto.nombre.contains("Smartphone X", ignoreCase = true) -> R.drawable.iphone
+        producto.nombre.contains("Monitor 4K", ignoreCase = true) -> R.drawable.monitor_4k
+        producto.nombre.contains("Auriculares BT", ignoreCase = true) -> R.drawable.casos_sony
+        producto.nombre.contains("RTX 4080", ignoreCase = true) -> R.drawable.grafica_rtx
+        producto.nombre.contains("Ryzen 9", ignoreCase = true) -> R.drawable.procesador_ryzen
+        producto.nombre.contains("Teclado", ignoreCase = true) -> R.drawable.teclado_mecanico
+        producto.nombre.contains("Ratón", ignoreCase = true) -> R.drawable.raton_gaming
+        producto.nombre.contains("Monitor", ignoreCase = true) -> R.drawable.monitor_curvo
+        producto.nombre.contains("PlayStation", ignoreCase = true) -> R.drawable.ps5_slim
+        producto.nombre.contains("Nintendo", ignoreCase = true) -> R.drawable.switch_oled
+        producto.nombre.contains("Astro", ignoreCase = true) -> R.drawable.auriculares_astro
+        producto.nombre.contains("Disco", ignoreCase = true) -> R.drawable.disco_duro
+        producto.nombre.contains("Silla", ignoreCase = true) -> R.drawable.silla_gaming
+        else -> R.drawable.logo_tienda
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(2.dp)
+    ) {
         Column {
-            Box(modifier = Modifier.fillMaxWidth().height(160.dp)) {
-                AsyncImage(model = imageUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Box(modifier = Modifier.fillMaxWidth().height(180.dp).background(Color(0xFFF5F5F5))) {
+                Image(
+                    painter = painterResource(id = imagenRes),
+                    contentDescription = producto.nombre,
+                    modifier = Modifier.fillMaxSize().padding(12.dp),
+                    contentScale = ContentScale.Fit
+                )
             }
-            Column(modifier = Modifier.padding(16.dp)) {
+
+            Column(Modifier.padding(16.dp)) {
                 Text(producto.nombre, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("${String.format("%.2f", producto.precioCompra)} €", color = TechCyan, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colorAlerta.copy(alpha = 0.1f), shape = RoundedCornerShape(8.dp))
+                        .padding(8.dp)
+                ) {
+                    Icon(
+                        imageVector = if (esAgotado) Icons.Default.Error else Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = colorAlerta,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Stock: ${producto.stock} unidades",
+                        color = colorAlerta,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Button(
                     onClick = {
-                        CarritoManager.añadir(producto)
-                        Toast.makeText(context, "Añadido al carrito", Toast.LENGTH_SHORT).show()
+                        com.example.techstore.data.CarritoManager.añadir(producto)
+                        Toast.makeText(context, "${producto.nombre} añadido", Toast.LENGTH_SHORT).show()
+
+                        // --- NOTIFICACIÓN DE SISTEMA ---
+                        NotificacionHelper.mostrarNotificacionSistema(
+                            context,
+                            "Carrito actualizado",
+                            "Has añadido ${producto.nombre} a tu lista de compra"
+                        )
                     },
                     enabled = producto.stock > 0,
                     modifier = Modifier.fillMaxWidth(),
@@ -140,14 +205,39 @@ fun ItemProducto(producto: ProductoModel, onCompraExito: () -> Unit) {
                 }
 
                 if (esAdmin) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = { scope.launch { if (productoRepo.añadirStock(producto.id, 10)) onCompraExito() } },
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, TechCyan)
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("+10 STOCK (ADMIN)", color = TechCyan)
+                        Text("Ajustar Stock:", style = MaterialTheme.typography.labelMedium)
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedIconButton(
+                                onClick = {
+                                    scope.launch {
+                                        if (productoRepo.añadirStock(producto.id, -1)) onCompraExito()
+                                    }
+                                },
+                                modifier = Modifier.size(35.dp)
+                            ) { Icon(Icons.Default.Remove, contentDescription = null, tint = Color.Red) }
+
+                            Text(
+                                text = "${producto.stock}",
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            OutlinedIconButton(
+                                onClick = {
+                                    scope.launch {
+                                        if (productoRepo.añadirStock(producto.id, 1)) onCompraExito()
+                                    }
+                                },
+                                modifier = Modifier.size(35.dp)
+                            ) { Icon(Icons.Default.Add, contentDescription = null, tint = Color(0xFF4CAF50)) }
+                        }
                     }
                 }
             }

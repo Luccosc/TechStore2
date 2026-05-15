@@ -8,5 +8,6 @@ data class ProductoModel(
     val precioAlquiler: Double,
     val stock: Int,
     val categoria: String,
-    val estadoStock: String
+    val estadoStock: String,
+    val stock_minimo: Int
 )

@@ -34,6 +34,10 @@ import kotlinx.coroutines.launch
 class LoginActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.stripe.android.PaymentConfiguration.init(
+            applicationContext,
+            "pk_test_PON_AQUI_TU_CLAVE_DE_STRIPE"
+        )
         setContent {
             TechStoreTheme {
                 LoginScreen()

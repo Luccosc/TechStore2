@@ -26,7 +26,8 @@ class ProductoRepository {
                             precioAlquiler = rs.getDouble("precio_alquiler"),
                             stock = rs.getInt("stock"),
                             categoria = rs.getString("categoria"),
-                            estadoStock = rs.getString("estado_stock")
+                            estadoStock = rs.getString("estado_stock"),
+                            stock_minimo = rs.getInt("stock_minimo")
                         )
                     )
                 }
@@ -57,7 +58,8 @@ class ProductoRepository {
                         rs.getDouble("precio_alquiler"),
                         rs.getInt("stock"),
                         rs.getString("categoria"),
-                        rs.getString("estado_stock")
+                        rs.getString("estado_stock"),
+                        stock_minimo = rs.getInt("stock_minimo")
                     ))
                 }
             } catch (e: Exception) { e.printStackTrace() }
@@ -85,5 +87,36 @@ class ProductoRepository {
             setInt(1, cantidad)
             setInt(2, id)
         }?.executeUpdate()?.let { it > 0 } ?: false
+    }
+
+    suspend fun obtenerProductosComprados(dni: String): List<ProductoModel> = withContext(Dispatchers.IO) {
+        val lista = mutableListOf<ProductoModel>()
+        val db = DatabaseClient.getConnection()
+        if (db != null) {
+            try {
+                val query = """
+                SELECT DISTINCT p.*, 'DISPONIBLE' as estado_stock 
+                FROM producto p 
+                JOIN detalle_pedido dp ON p.id_producto = dp.id_producto 
+                JOIN pedido ped ON dp.id_pedido = ped.id_pedido 
+                WHERE ped.dni_cliente = ? AND ped.estado != 'CANCELADO'
+            """.trimIndent()
+
+                val ps = db.prepareStatement(query)
+                ps.setString(1, dni)
+                val rs = ps.executeQuery()
+
+                while (rs.next()) {
+                    lista.add(ProductoModel(
+                        rs.getInt("id_producto"), rs.getString("nombre"),
+                        rs.getString("descripcion"), rs.getDouble("precio_compra"),
+                        rs.getDouble("precio_alquiler"), rs.getInt("stock"),
+                        rs.getString("categoria"), rs.getString("estado_stock"),
+                        rs.getInt("stock_minimo")
+                    ))
+                }
+            } catch (e: Exception) { e.printStackTrace() }
+        }
+        lista
     }
 }

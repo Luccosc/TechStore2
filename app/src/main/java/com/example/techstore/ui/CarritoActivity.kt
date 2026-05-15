@@ -1,7 +1,7 @@
 package com.example.techstore.ui
 
+import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -18,10 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.techstore.data.CarritoManager
-import com.example.techstore.data.PedidoRepository
-import com.example.techstore.data.UserSession
 import com.example.techstore.ui.theme.TechStoreTheme
-import kotlinx.coroutines.launch
 
 class CarritoActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,16 +31,21 @@ class CarritoActivity : ComponentActivity() {
 @Composable
 fun CarritoScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val pedidoRepo = PedidoRepository()
     var mostrarAlerta by remember { mutableStateOf(false) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Resumen de Pedido") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null) } }) }
+        topBar = {
+            TopAppBar(
+                title = { Text("Resumen de Pedido") },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, null) } }
+            )
+        }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (CarritoManager.productosSeleccionados.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("El carrito está vacío") }
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("El carrito está vacío")
+                }
             } else {
                 LazyColumn(Modifier.weight(1f).padding(16.dp)) {
                     items(CarritoManager.productosSeleccionados) { prod ->
@@ -51,7 +53,9 @@ fun CarritoScreen(onBack: () -> Unit) {
                             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(prod.nombre, Modifier.weight(1f), fontWeight = FontWeight.Bold)
                                 Text("${prod.precioCompra} €")
-                                IconButton(onClick = { CarritoManager.eliminar(prod) }) { Icon(Icons.Default.Delete, null, tint = Color.Red) }
+                                IconButton(onClick = { CarritoManager.eliminar(prod) }) {
+                                    Icon(Icons.Default.Delete, null, tint = Color.Red)
+                                }
                             }
                         }
                     }
@@ -61,10 +65,18 @@ fun CarritoScreen(onBack: () -> Unit) {
                     Column(Modifier.padding(20.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text("Total:", style = MaterialTheme.typography.titleLarge)
-                            Text("${String.format("%.2f", CarritoManager.obtenerTotal())} €", fontWeight = FontWeight.ExtraBold, color = TechCyan, style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                "${String.format("%.2f", CarritoManager.obtenerTotal())} €",
+                                fontWeight = FontWeight.ExtraBold,
+                                color = TechCyan,
+                                style = MaterialTheme.typography.titleLarge
+                            )
                         }
                         Spacer(Modifier.height(16.dp))
-                        Button(onClick = { mostrarAlerta = true }, modifier = Modifier.fillMaxWidth().height(55.dp)) {
+                        Button(
+                            onClick = { mostrarAlerta = true },
+                            modifier = Modifier.fillMaxWidth().height(55.dp)
+                        ) {
                             Text("FINALIZAR COMPRA")
                         }
                     }
@@ -76,22 +88,20 @@ fun CarritoScreen(onBack: () -> Unit) {
     if (mostrarAlerta) {
         AlertDialog(
             onDismissRequest = { mostrarAlerta = false },
-            title = { Text("¿Confirmar Pedido?") },
-            text = { Text("Vas a realizar la compra de ${CarritoManager.productosSeleccionados.size} productos.") },
+            title = { Text("Confirmar Pedido") },
+            text = { Text("Vas a proceder al pago de ${CarritoManager.productosSeleccionados.size} productos.") },
             confirmButton = {
                 TextButton(onClick = {
                     mostrarAlerta = false
-                    scope.launch {
-                        CarritoManager.productosSeleccionados.forEach {
-                            pedidoRepo.realizarCompraRapida(UserSession.dni!!, it.id, it.precioCompra)
-                        }
-                        Toast.makeText(context, "¡Compra confirmada!", Toast.LENGTH_LONG).show()
-                        CarritoManager.vaciar()
-                        onBack()
-                    }
-                }) { Text("SÍ, COMPRAR", fontWeight = FontWeight.Bold) }
+                    val intent = Intent(context, PlataformaPagoActivity::class.java)
+                    context.startActivity(intent)
+                }) {
+                    Text("SÍ, IR AL PAGO", fontWeight = FontWeight.Bold)
+                }
             },
-            dismissButton = { TextButton(onClick = { mostrarAlerta = false }) { Text("CANCELAR") } }
+            dismissButton = {
+                TextButton(onClick = { mostrarAlerta = false }) { Text("CANCELAR") }
+            }
         )
     }
 }

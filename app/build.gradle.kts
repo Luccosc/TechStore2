@@ -59,6 +59,8 @@ dependencies {
     implementation("mysql:mysql-connector-java:5.1.49")
     implementation("androidx.compose.material:material-icons-extended:1.7.0")
     implementation("io.coil-kt:coil-compose:2.4.0")
+    implementation("com.stripe:stripe-android:20.48.3")
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

@@ -58,6 +58,45 @@ class AlquilerRepository {
         mensajeResultado
     }
 
+    suspend fun actualizarEstadoAlquiler(id: Int, nuevoEstado: String): Boolean = withContext(Dispatchers.IO) {
+        val db = DatabaseClient.getConnection()
+        if (db != null) {
+            try {
+                val ps = db.prepareStatement("UPDATE alquiler SET estado = ? WHERE id_alquiler = ?")
+                ps.setString(1, nuevoEstado)
+                ps.setInt(2, id)
+                val ok = ps.executeUpdate() > 0
+
+                if (ok) {
+                    val psDni = db.prepareStatement("SELECT id_usuario FROM alquiler WHERE id_alquiler = ?")
+                    psDni.setInt(1, id)
+                    val rs = psDni.executeQuery()
+
+                    if (rs.next()) {
+                        val dniCliente = rs.getString("id_usuario")
+
+                        val mensajeNotif = when(nuevoEstado) {
+                            "ACTIVO" -> "¡Buenas noticias! Tu solicitud de alquiler #$id ha sido APROBADA."
+                            "RECHAZADO" -> "Lo sentimos, tu solicitud de alquiler #$id ha sido denegada."
+                            "FINALIZADO" -> "El alquiler #$id ha finalizado correctamente. ¡Gracias!"
+                            else -> "Tu alquiler #$id ha cambiado de estado a: $nuevoEstado"
+                        }
+
+                        com.example.techstore.data.UserRepository().enviarNotificacion(
+                            dni = dniCliente,
+                            mensaje = mensajeNotif,
+                            tipo = if (nuevoEstado == "RECHAZADO") "ALERTA" else "EXITO"
+                        )
+                    }
+                }
+                ok
+            } catch (e: Exception) {
+                e.printStackTrace()
+                false
+            }
+        } else false
+    }
+
     suspend fun eliminarAlquiler(id: Int): Boolean = withContext(Dispatchers.IO) {
         val db = DatabaseClient.getConnection()
         db?.prepareStatement("DELETE FROM alquiler WHERE id_alquiler = ?")?.apply {

@@ -74,6 +74,16 @@ class UserRepository {
         val db = DatabaseClient.getConnection()
         db?.prepareStatement("UPDATE usuarios SET activo = FALSE WHERE dni = ?")?.apply {
             setString(1, dni)
+        }
+            ?.executeUpdate()?.let { it > 0 } ?: false
+    }
+    suspend fun enviarNotificacion(dni: String, mensaje: String, tipo: String = "INFO"): Boolean = withContext(Dispatchers.IO) {
+        val db = DatabaseClient.getConnection()
+        db?.prepareStatement("INSERT INTO notificacion(id_usuario, mensaje, tipo) VALUES(?,?,?)")?.apply {
+            setString(1, dni)
+            setString(2, mensaje)
+            setString(3, tipo)
         }?.executeUpdate()?.let { it > 0 } ?: false
     }
+
 }
